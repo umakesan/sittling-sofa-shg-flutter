@@ -303,7 +303,7 @@ class BankFlowScreen extends ConsumerWidget {
                     rightColor: AppColors.pending,
                   ),
                   ListTile(
-                    title: const Text('Bank interest received'),
+                    title: Text(l10n.bankInterestReceived),
                     trailing: Text(formatBankAmount(totalBankInterest)),
                   ),
                   const SizedBox(height: 20),
@@ -390,7 +390,7 @@ class VillageBankScreen extends ConsumerWidget {
                     rightColor: AppColors.pending,
                   ),
                   ListTile(
-                    title: const Text('Bank interest received'),
+                    title: Text(l10n.bankInterestReceived),
                     trailing: Text(formatBankAmount(totalBankInterest)),
                   ),
                   const SizedBox(height: 20),
@@ -520,7 +520,7 @@ class GroupBankScreen extends ConsumerWidget {
                     rightColor: AppColors.pending,
                   ),
                   ListTile(
-                    title: const Text('Bank interest received'),
+                    title: Text(l10n.bankInterestReceived),
                     trailing: Text(formatBankAmount(totalBankInterest)),
                   ),
                   const SizedBox(height: 20),

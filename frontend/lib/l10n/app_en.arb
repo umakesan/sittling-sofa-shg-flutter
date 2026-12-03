@@ -236,5 +236,14 @@
   "interestIncomeNote": "Income to federation — does not reduce balance",
   "totalInterest": "Total Interest",
   "warnBankNegative": "Closing bank balance is negative — check deposits and withdrawals.",
-  "warnSofaNegative": "SOFA balance is negative — repayment exceeds outstanding loan."
+  "warnSofaNegative": "SOFA balance is negative — repayment exceeds outstanding loan.",
+  "manageGroups": "Manage Groups",
+  "bankInterestReceived": "Bank interest received",
+  "totalBankInterestReceived": "Total bank interest received",
+  "chooseEntryToKeep": "Choose which entry to keep",
+  "myEntry": "My entry",
+  "savedEntry": "Saved entry",
+  "keepMyEntry": "Keep my entry",
+  "keepSavedEntry": "Keep saved entry",
+  "syncIssues": "Sync issues"
 }

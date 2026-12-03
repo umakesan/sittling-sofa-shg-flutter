@@ -203,5 +203,14 @@
   "interestIncomeNote": "Federation-க்கு வருமானம் — கடன் இருப்பை பாதிக்காது",
   "totalInterest": "Total Interest",
   "warnBankNegative": "Bank balance negative — deposits மற்றும் withdrawals-ஐ சரிபார்க்கவும்.",
-  "warnSofaNegative": "SOFA balance negative — repayment அதிகமாக உள்ளது."
+  "warnSofaNegative": "SOFA balance negative — repayment அதிகமாக உள்ளது.",
+  "manageGroups": "குழுக்களை நிர்வகிக்கவும்",
+  "bankInterestReceived": "வங்கியிலிருந்து பெற்ற வட்டி",
+  "totalBankInterestReceived": "வங்கியிலிருந்து பெற்ற மொத்த வட்டி",
+  "chooseEntryToKeep": "எந்தப் பதிவை வைத்திருக்க வேண்டும்?",
+  "myEntry": "என் பதிவு",
+  "savedEntry": "சேமித்த பதிவு",
+  "keepMyEntry": "என் பதிவை வைத்திரு",
+  "keepSavedEntry": "சேமித்த பதிவை வைத்திரு",
+  "syncIssues": "ஒத்திசைவுச் சிக்கல்கள்"
 }

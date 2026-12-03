@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../database/sync_service.dart';
 import '../models/group.dart';
+import '../l10n/app_localizations.dart';
 import '../repositories/entry_writer.dart';
 
 Future<bool> reviewEntryConflict(
@@ -12,13 +13,14 @@ Future<bool> reviewEntryConflict(
 }) async {
   while (true) {
     if (!context.mounted) return false;
+    final l10n = AppLocalizations.of(context);
     final local = EntryConflict.values(conflict.draft);
     final saved = EntryConflict.values(conflict.saved);
     final different = local.keys.where((key) => local[key] != saved[key]);
     final choice = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Choose which entry to keep'),
+        title: Text(l10n.chooseEntryToKeep),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -26,10 +28,10 @@ Future<bool> reviewEntryConflict(
             children: [
               Text('$groupName · ${conflict.draft.entryMonth.substring(0, 7)}'),
               const SizedBox(height: 12),
-              const Row(children: [
-                Expanded(child: Text('Field')),
-                Expanded(child: Text('My entry')),
-                Expanded(child: Text('Saved entry')),
+              Row(children: [
+                const Expanded(child: Text('Field')),
+                Expanded(child: Text(l10n.myEntry)),
+                Expanded(child: Text(l10n.savedEntry)),
               ]),
               for (final field in different)
                 Container(
@@ -51,11 +53,11 @@ Future<bool> reviewEntryConflict(
               child: const Text('Cancel')),
           OutlinedButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep saved entry'),
+            child: Text(l10n.keepSavedEntry),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Keep my entry'),
+            child: Text(l10n.keepMyEntry),
           ),
         ],
       ),
@@ -83,7 +85,7 @@ Future<void> showSyncIssues(
   final issue = await showDialog<SyncIssue>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Sync issues'),
+      title: Text(AppLocalizations.of(context).syncIssues),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

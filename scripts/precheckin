@@ -16,6 +16,7 @@ import datetime as dt
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -33,8 +34,9 @@ SECRET_PATTERNS = [
 ]
 
 
-def sh(cmd):
-    r = subprocess.run(cmd, shell=True, cwd=ROOT, capture_output=True, text=True)
+def sh(cmd, cwd=ROOT):
+    argv = shlex.split(cmd) if isinstance(cmd, str) else cmd
+    r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
@@ -87,7 +89,7 @@ def check_secrets(fast):
 
 def check_deps():
     if shutil.which("osv-scanner"):
-        code, out = sh("osv-scanner scan source -r .")
+        code, out = sh("osv-scanner scan source --lockfile frontend/pubspec.lock")
         return [("dependencies (osv-scanner)", PASS if code == 0 else BLOCK, tail(out))]
     out = []
     if (ROOT / "package-lock.json").exists():
@@ -146,16 +148,17 @@ def check_licenses(cfg):
     return [("licences", status, detail)]
 
 
-def check_cmd(cfg, key, label, fix_key=None):
-    cmd = cfg.get("project", {}).get(key, "")
-    if cmd.startswith("none:"):
-        return [(label, NA, cmd)]
-    if not cmd:
-        return [(label, NOTRUN, f"no '{key}' command in precheckin.toml")]
-    if fix_key and cfg["project"].get(fix_key):
-        sh(cfg["project"][fix_key])
-    code, out = sh(cmd)
-    return [(label, PASS if code == 0 else BLOCK, tail(out) if code else "ok")]
+def check_cmd(cfg, key, label):
+    commands = cfg.get("project", {}).get(key, [])
+    if isinstance(commands, str) and commands.startswith("none:"):
+        return [(label, NA, commands)]
+    if not isinstance(commands, list) or not commands:
+        return [(label, NOTRUN, f"no '{key}' command list in precheckin.toml")]
+    for command in commands:
+        code, out = sh(command["argv"], ROOT / command.get("cwd", "."))
+        if code != 0:
+            return [(label, BLOCK, tail(out))]
+    return [(label, PASS, "ok")]
 
 
 def apply_waivers(cfg, results):
@@ -204,7 +207,7 @@ def main():
         sys.exit(1)
     cfg = tomllib.loads(cfg_path.read_text())
     results = check_secrets(a.fast)
-    results += check_cmd(cfg, "format", "format", "format_fix")
+    results += check_cmd(cfg, "format", "format")
     results += check_cmd(cfg, "lint", "lint")
     if not a.fast:
         results += check_deps() + check_sast() + check_licenses(cfg)

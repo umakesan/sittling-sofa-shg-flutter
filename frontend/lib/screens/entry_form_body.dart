@@ -283,7 +283,7 @@ class EntryFormBody extends StatelessWidget {
                   _LedgerSectionHeader(
                     prefix: '+',
                     prefixColor: _kBlueAccent,
-                    title: 'Bank interest received',
+                    title: l10n.bankInterestReceived,
                   ),
                   _LedgerSubrow(
                     label: l10n.priorMonths,
@@ -298,7 +298,7 @@ class EntryFormBody extends StatelessWidget {
                     isLast: true,
                   ),
                   _LedgerSubtotal(
-                    label: 'Total bank interest received',
+                    label: l10n.totalBankInterestReceived,
                     value: formatBankAmount(totalBankInterest),
                     bg: _kBlueSubtotal,
                     textColor: _kBlueAccent,

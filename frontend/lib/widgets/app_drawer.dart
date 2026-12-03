@@ -201,7 +201,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
           if (user?.isAdmin ?? false)
             ListTile(
               leading: const Icon(Icons.groups_outlined),
-              title: const Text('Manage Groups'),
+              title: Text(_l10n.manageGroups),
               onTap: () {
                 final router = GoRouter.of(context);
                 Navigator.of(context).pop();

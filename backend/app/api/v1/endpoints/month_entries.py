@@ -150,10 +150,12 @@ def create_month_entry(
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail="An entry for this group and month already exists.",
-        )
+        existing = db.query(MonthEntry).filter_by(
+            group_id=payload.group_id, entry_month=payload.entry_month,
+        ).first()
+        if existing is None:
+            raise
+        raise _entry_conflict(db, existing)
     db.refresh(entry)
     if sle:
         db.refresh(sle)
@@ -199,6 +201,7 @@ def update_month_entry(
             if sofa_interest is not None:
                 sle.interest_collected = sofa_interest
         elif sofa_disbursed or sofa_repayment or sofa_interest:
+            require_active_group(db, entry.group_id)
             sle = _upsert_sofa(
                 db, entry.group_id, entry.entry_month,
                 sofa_disbursed or 0, sofa_repayment or 0, sofa_interest or 0,

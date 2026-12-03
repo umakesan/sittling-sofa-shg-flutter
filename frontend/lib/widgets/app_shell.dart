@@ -52,9 +52,9 @@ class AppShell extends ConsumerWidget {
                 label: Text(l10n.dashboard),
               ),
               if (isAdmin)
-                const NavigationRailDestination(
-                  icon: Icon(Icons.groups_outlined),
-                  label: Text('Manage Groups'),
+                NavigationRailDestination(
+                  icon: const Icon(Icons.groups_outlined),
+                  label: Text(l10n.manageGroups),
                 ),
             ],
             trailing: Padding(

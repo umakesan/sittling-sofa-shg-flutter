@@ -1,9 +1,16 @@
 [project]
-format = "git diff --check HEAD && git diff --cached --check"
+format = [{ argv = ["git", "diff", "--check", "HEAD"] }]
 lint = "none: Flutter lint runs with type checking"
-typecheck = "cd frontend && flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings"
-test = "(cd backend && .venv/bin/python -m pytest -q) && (cd frontend && flutter test --no-pub test/month_entry_sync_test.dart)"
-build = "cd frontend && flutter build web --profile --no-pub"
+typecheck = [
+  { cwd = "frontend", argv = ["flutter", "analyze", "--no-pub", "--no-fatal-infos", "--no-fatal-warnings"] },
+]
+test = [
+  { cwd = "backend", argv = [".venv/bin/python", "-m", "pytest", "-q"] },
+  { cwd = "frontend", argv = ["flutter", "test", "--no-pub", "test/month_entry_sync_test.dart", "test/entry_conflict_dialog_test.dart"] },
+]
+build = [
+  { cwd = "frontend", argv = ["flutter", "build", "web", "--profile", "--no-pub"] },
+]
 
 [licenses]
 allow = ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD"]

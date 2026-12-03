@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../models/group.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/groups_provider.dart';
 import '../providers/shared_providers.dart';
 import 'create_group_screen.dart';
@@ -67,7 +68,7 @@ class _ManageGroupsScreenState extends ConsumerState<ManageGroupsScreen> {
     final groups = ref.watch(managedGroupsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Manage Groups'),
+        title: Text(AppLocalizations.of(context).manageGroups),
         actions: [
           TextButton.icon(
             onPressed:

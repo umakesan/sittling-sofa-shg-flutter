@@ -8,8 +8,6 @@ import 'package:intl/intl.dart' as intl;
 import 'app_localizations_en.dart';
 import 'app_localizations_ta.dart';
 
-// ignore_for_file: type=lint
-
 /// Callers can lookup localized strings with an instance of AppLocalizations
 /// returned by `AppLocalizations.of(context)`.
 ///
@@ -62,8 +60,7 @@ import 'app_localizations_ta.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +68,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -84,8 +80,7 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
     delegate,
     GlobalMaterialLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
@@ -1154,10 +1149,63 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SOFA balance is negative — repayment exceeds outstanding loan.'**
   String get warnSofaNegative;
+
+  /// No description provided for @manageGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Groups'**
+  String get manageGroups;
+
+  /// No description provided for @bankInterestReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank interest received'**
+  String get bankInterestReceived;
+
+  /// No description provided for @totalBankInterestReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Total bank interest received'**
+  String get totalBankInterestReceived;
+
+  /// No description provided for @chooseEntryToKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which entry to keep'**
+  String get chooseEntryToKeep;
+
+  /// No description provided for @myEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'My entry'**
+  String get myEntry;
+
+  /// No description provided for @savedEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved entry'**
+  String get savedEntry;
+
+  /// No description provided for @keepMyEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my entry'**
+  String get keepMyEntry;
+
+  /// No description provided for @keepSavedEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep saved entry'**
+  String get keepSavedEntry;
+
+  /// No description provided for @syncIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync issues'**
+  String get syncIssues;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -1166,37 +1214,34 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'ta'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'ta'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
+
   // Lookup logic when language+country codes are specified.
   switch (locale.languageCode) {
-    case 'ta':
-      {
-        switch (locale.countryCode) {
-          case 'IN':
-            return AppLocalizationsTaIn();
-        }
-        break;
-      }
+    case 'ta': {
+  switch (locale.countryCode) {
+    case 'IN': return AppLocalizationsTaIn();
+   }
+  break;
+   }
   }
 
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en':
-      return AppLocalizationsEn();
-    case 'ta':
-      return AppLocalizationsTa();
+    case 'en': return AppLocalizationsEn();
+    case 'ta': return AppLocalizationsTa();
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.'
+  );
 }

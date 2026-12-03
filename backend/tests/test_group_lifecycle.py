@@ -39,3 +39,25 @@ def test_manage_group_and_preserve_history(client, db):
     assert client.get("/api/v1/month-entries").json() == before
     assert client.patch("/api/v1/groups/1", json={"is_active": True}, headers=admin).json()["is_active"]
     assert client.post("/api/v1/month-entries", json=later).status_code == 200
+
+
+def test_inactive_group_cannot_add_a_loan_link_to_existing_entry(client, db):
+    db.add(User(user_id="admin", password_hash="x", name="Admin", role=UserRole.ADMIN))
+    db.commit()
+    entry = client.post(
+        "/api/v1/month-entries",
+        json={"group_id": 1, "entry_month": "2026-09-01", "entry_mode": "manual"},
+    ).json()
+    assert client.post(
+        "/api/v1/groups/1/sofa-loans",
+        json={"principal_amount": 5000, "disbursed_date": "2026-09-01"},
+    ).status_code == 201
+    assert client.patch(
+        "/api/v1/groups/1", json={"is_active": False}, headers=auth("admin"),
+    ).status_code == 200
+    url = f"/api/v1/month-entries/{entry['id']}"
+    blocked = client.patch(url, json={"sofa_repayment": 300})
+    assert blocked.status_code == 409
+    assert blocked.json()["detail"]["code"] == "group_inactive"
+    assert client.get(url).json() == entry
+    assert client.patch(url, json={"bank_interest_received": 420}).status_code == 200

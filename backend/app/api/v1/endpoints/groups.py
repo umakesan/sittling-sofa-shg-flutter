@@ -83,7 +83,13 @@ def update_group(
         setattr(group, field, value)
     try:
         db.commit()
-    except IntegrityError:
+    except IntegrityError as error:
         db.rollback()
-        raise HTTPException(status_code=409, detail="Group code already exists.")
+        constraint = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
+        duplicate_code = (
+            constraint == "groups_code_key"
+            or "UNIQUE constraint failed: groups.code" in str(error.orig)
+        )
+        detail = "Group code already exists." if duplicate_code else "Group changes conflict with existing data."
+        raise HTTPException(status_code=409, detail=detail) from error
     return _to_read(group)

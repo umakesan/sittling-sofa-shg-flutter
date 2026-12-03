@@ -105,7 +105,7 @@ class LedgerScreen extends ConsumerWidget {
                         child: Card(
                           child: Column(children: [
                             ListTile(
-                              title: const Text('Bank interest received'),
+                              title: Text(l10n.bankInterestReceived),
                               trailing: Text(formatBankAmount(credit)),
                             ),
                             ListTile(
