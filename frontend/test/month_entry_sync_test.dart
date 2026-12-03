@@ -1,6 +1,10 @@
 import 'package:drift/native.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shg_portal/api/api_client.dart';
 import 'package:shg_portal/database/local_db.dart';
+import 'package:shg_portal/database/sync_service.dart';
+import 'package:shg_portal/models/group.dart';
 import 'package:shg_portal/models/month_entry.dart';
 import 'package:shg_portal/repositories/entry_writer.dart';
 
@@ -15,6 +19,40 @@ MonthEntry entry({double credit = 0}) => MonthEntry(
       createdAt: DateTime(2026, 12),
       updatedAt: DateTime(2026, 12),
     );
+
+class DuplicateEntryApi extends ApiClient {
+  DuplicateEntryApi(MonthEntry serverEntry)
+      : saved = {
+          ...serverEntry.toApiPayload(),
+          'id': 7,
+          'revision': 2,
+          'created_at': serverEntry.createdAt.toIso8601String(),
+          'updated_at': serverEntry.updatedAt.toIso8601String(),
+        };
+
+  final Map<String, dynamic> saved;
+
+  @override
+  Future<Map<String, dynamic>> createEntry(Map<String, dynamic> payload) async {
+    final request = RequestOptions(path: '/month-entries');
+    throw DioException(
+      requestOptions: request,
+      response: Response(
+        requestOptions: request,
+        statusCode: 409,
+        data: {
+          'detail': {'code': 'entry_conflict', 'entry': saved}
+        },
+      ),
+    );
+  }
+
+  @override
+  Future<List<Group>> fetchGroups() async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchEntries() async => [saved];
+}
 
 void main() {
   test(
@@ -82,5 +120,38 @@ void main() {
     expect(draft.bankInterestReceived, 0);
     expect(draft.revision, isNull);
     expect(draft.toBank - draft.fromBank, 30280);
+  });
+
+  test('sync adopts an identical duplicate response without leaving a draft',
+      () async {
+    final db = LocalDb.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final draft = entry(credit: 420);
+    await db.insertEntry(draft);
+    final api = DuplicateEntryApi(draft);
+    final report = await SyncService(db: db, api: api).syncPending();
+
+    expect(report.result, SyncResult.success);
+    expect(report.synced, 1);
+    expect(await db.getPendingEntries(), isEmpty);
+    final row = (await db.getAllEntries()).single;
+    expect(row.serverId, 7);
+    expect(row.revision, 2);
+    expect(row.bankInterestReceived, 420);
+  });
+
+  test('sync keeps a differing duplicate available for explicit comparison',
+      () async {
+    final db = LocalDb.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final draft = entry(credit: 420);
+    await db.insertEntry(draft);
+    final api = DuplicateEntryApi(draft.copyWith(bankInterestReceived: 500));
+    final report = await SyncService(db: db, api: api).syncPending();
+
+    expect(report.result, SyncResult.partialFailure);
+    expect(report.issues.single.conflict!.saved.bankInterestReceived, 500);
+    expect((await db.getPendingEntries()).single.bankInterestReceived, 420);
+    expect((await db.getAllEntries()).single.localId, draft.localId);
   });
 }
