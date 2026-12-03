@@ -333,6 +333,13 @@ class GroupSavingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: 'Open group ledger',
+            icon: const Icon(Icons.receipt_long_outlined),
+            onPressed: () => context.push('/ledger/$groupId'),
+          ),
+        ],
         leading: BackButton(onPressed: () => context.pop()),
         title: dataAsync.maybeWhen(
           data: (d) => Text(d.$1?.name ?? l10n.savings),

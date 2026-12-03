@@ -10,11 +10,12 @@ class GroupsNotifier extends AsyncNotifier<List<Group>> {
 
   Future<void> refreshFromServer() async {
     final repo = ref.read(groupRepositoryProvider);
+    final previous = state;
     state = const AsyncLoading();
     try {
       state = AsyncData(await repo.refreshFromServer());
     } catch (e, st) {
-      final current = state;
+      final current = previous;
       // On native, fall back to data already in local DB.
       if (current is AsyncData<List<Group>> && current.value.isNotEmpty) {
         state = current;
@@ -27,3 +28,12 @@ class GroupsNotifier extends AsyncNotifier<List<Group>> {
 
 final groupsProvider =
     AsyncNotifierProvider<GroupsNotifier, List<Group>>(GroupsNotifier.new);
+
+final activeGroupsProvider = Provider<AsyncValue<List<Group>>>((ref) =>
+    ref.watch(groupsProvider).whenData(
+          (groups) => groups.where((group) => group.isActive).toList(),
+        ));
+
+final managedGroupsProvider = FutureProvider.autoDispose<List<Group>>(
+  (ref) => ref.read(apiClientProvider).fetchGroups(),
+);

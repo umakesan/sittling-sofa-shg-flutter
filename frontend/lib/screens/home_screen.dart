@@ -58,7 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final groupsAsync = ref.watch(groupsProvider);
+    final groupsAsync = ref.watch(activeGroupsProvider);
     final entriesAsync = ref.watch(entriesProvider);
     final isTablet = MediaQuery.sizeOf(context).width >= 600;
 
@@ -219,7 +219,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       _HeroCard(
                         now: now,
                         thisMonthSavings: thisMonthSavings,
-                        groupsThisMonth: entryMap.length,
+                        groupsThisMonth: groups.where((group) => entryMap.containsKey(group.id)).length,
                         totalGroups: groups.length,
                         loansDisbursed: loansDisbursed,
                         allTimeSavings: allTimeSavings,

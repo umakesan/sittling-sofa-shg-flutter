@@ -13,6 +13,8 @@ class MonthEntry {
   final double internalLoanInterestCollected;
   final double toBank;
   final double fromBank;
+  final double bankInterestReceived;
+  final int? revision;
   final double sofaLoanDisbursed;
   final double sofaLoanRepayment;
   final double sofaLoanInterestCollected;
@@ -34,6 +36,8 @@ class MonthEntry {
     this.internalLoanInterestCollected = 0,
     this.toBank = 0,
     this.fromBank = 0,
+    this.bankInterestReceived = 0,
+    this.revision,
     this.sofaLoanDisbursed = 0,
     this.sofaLoanRepayment = 0,
     this.sofaLoanInterestCollected = 0,
@@ -60,6 +64,8 @@ class MonthEntry {
           (json['internal_loan_interest_collected'] as num).toDouble(),
       toBank: (json['to_bank'] as num).toDouble(),
       fromBank: (json['from_bank'] as num).toDouble(),
+      bankInterestReceived: (json['bank_interest_received'] as num? ?? 0).toDouble(),
+      revision: json['revision'] as int?,
       sofaLoanDisbursed: (json['sofa_disbursed'] as num? ?? 0).toDouble(),
       sofaLoanRepayment: (json['sofa_repayment'] as num? ?? 0).toDouble(),
       sofaLoanInterestCollected: (json['sofa_interest'] as num? ?? 0).toDouble(),
@@ -82,14 +88,19 @@ class MonthEntry {
         'internal_loan_interest_collected': internalLoanInterestCollected,
         'to_bank': toBank,
         'from_bank': fromBank,
+        'bank_interest_received': bankInterestReceived,
         'sofa_disbursed': sofaLoanDisbursed,
         'sofa_repayment': sofaLoanRepayment,
         'sofa_interest': sofaLoanInterestCollected,
-        if (notes != null) 'notes': notes,
+        'notes': notes,
       };
 
   MonthEntry copyWith({
     int? serverId,
+    String? localId,
+    int? revision,
+    double? bankInterestReceived,
+    bool clearNotes = false,
     SyncStatus? syncStatus,
     List<String>? warningFlags,
     DateTime? updatedAt,
@@ -105,7 +116,7 @@ class MonthEntry {
     String? notes,
   }) =>
       MonthEntry(
-        localId: localId,
+        localId: localId ?? this.localId,
         serverId: serverId ?? this.serverId,
         groupId: groupId,
         entryMonth: entryMonth,
@@ -117,12 +128,14 @@ class MonthEntry {
             internalLoanInterestCollected ?? this.internalLoanInterestCollected,
         toBank: toBank ?? this.toBank,
         fromBank: fromBank ?? this.fromBank,
+        bankInterestReceived: bankInterestReceived ?? this.bankInterestReceived,
+        revision: revision ?? this.revision,
         sofaLoanDisbursed: sofaLoanDisbursed ?? this.sofaLoanDisbursed,
         sofaLoanRepayment: sofaLoanRepayment ?? this.sofaLoanRepayment,
         sofaLoanInterestCollected:
             sofaLoanInterestCollected ?? this.sofaLoanInterestCollected,
         sofaLoanEntryId: sofaLoanEntryId ?? this.sofaLoanEntryId,
-        notes: notes ?? this.notes,
+        notes: clearNotes ? null : notes ?? this.notes,
         warningFlags: warningFlags ?? this.warningFlags,
         syncStatus: syncStatus ?? this.syncStatus,
         createdAt: createdAt,

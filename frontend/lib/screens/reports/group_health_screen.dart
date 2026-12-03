@@ -168,7 +168,7 @@ class _HealthHero extends StatelessWidget {
               style: AppTextStyles.displayLarge.copyWith(color: AppColors.textOnDark, height: 1.1)),
           const SizedBox(height: 6),
           Text(
-            '${l10n.groupsCount(activeGroups)} active of ${l10n.groupsCount(totalGroups)}',
+            '${l10n.groupsCount(activeGroups)} reported in last 3 months of ${l10n.groupsCount(totalGroups)}',
             style: AppTextStyles.label.copyWith(color: AppColors.textOnDarkMuted),
           ),
         ],
@@ -250,7 +250,7 @@ class _VillageHealthTile extends StatelessWidget {
                   Text(summary.villageName, style: AppTextStyles.title),
                   const SizedBox(height: 2),
                   Text(
-                    '${summary.activeGroups}/${summary.totalGroups} active  ·  ${_fmtCompact(summary.totalCorpus)}',
+                    '${summary.activeGroups}/${summary.totalGroups} reported in last 3 months  ·  ${_fmtCompact(summary.totalCorpus)}',
                     style: AppTextStyles.label.copyWith(color: AppColors.textTertiary),
                   ),
                 ],

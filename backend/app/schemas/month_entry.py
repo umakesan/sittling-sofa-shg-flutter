@@ -1,8 +1,14 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, Field, model_validator
 
 from app.models.month_entry import EntryMode, EntryStatus
+
+
+BankCredit = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 
 
 class MonthEntryBase(BaseModel):
@@ -18,6 +24,7 @@ class MonthEntryBase(BaseModel):
 
 
 class MonthEntryCreate(MonthEntryBase):
+    bank_interest_received: BankCredit = Decimal(0)
     # SOFA amounts — backend links them to the active sofa_loan for the group
     sofa_disbursed: float = Field(default=0, ge=0)
     sofa_repayment: float = Field(default=0, ge=0)
@@ -25,6 +32,8 @@ class MonthEntryCreate(MonthEntryBase):
 
 
 class MonthEntryUpdate(BaseModel):
+    bank_interest_received: BankCredit | None = None
+    expected_revision: int | None = Field(default=None, ge=0)
     savings_collected: float | None = Field(default=None, ge=0)
     internal_loan_principal_disbursed: float | None = Field(default=None, ge=0)
     internal_loan_interest_collected: float | None = Field(default=None, ge=0)
@@ -36,9 +45,17 @@ class MonthEntryUpdate(BaseModel):
     notes: str | None = None
     status: EntryStatus | None = None
 
+    @model_validator(mode="after")
+    def reject_null_bank_credit(self):
+        if "bank_interest_received" in self.model_fields_set and self.bank_interest_received is None:
+            raise ValueError("Bank interest received cannot be null.")
+        return self
+
 
 class MonthEntryRead(MonthEntryBase):
     id: int
+    revision: int
+    bank_interest_received: float = 0
     status: EntryStatus
     warning_flags: list[str]
     source_count: int

@@ -10,6 +10,8 @@ import '../providers/groups_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'entry_form_body.dart';
+import '../repositories/entry_writer.dart';
+import '../widgets/entry_conflict_dialog.dart';
 
 class NewEntryScreen extends ConsumerStatefulWidget {
   const NewEntryScreen({super.key});
@@ -29,6 +31,7 @@ class _NewEntryScreenState extends ConsumerState<NewEntryScreen> {
   final _internalInterest  = TextEditingController();
   final _toBank            = TextEditingController();
   final _fromBank          = TextEditingController();
+  final _bankInterest = TextEditingController();
   final _sofaDisbursed     = TextEditingController();
   final _sofaRepayment     = TextEditingController();
   final _sofaInterest      = TextEditingController();
@@ -41,7 +44,7 @@ class _NewEntryScreenState extends ConsumerState<NewEntryScreen> {
   void dispose() {
     for (final c in [
       _savings, _internalPrincipal, _internalInterest,
-      _toBank, _fromBank, _sofaDisbursed, _sofaRepayment, _sofaInterest, _notes,
+      _toBank, _fromBank, _bankInterest, _sofaDisbursed, _sofaRepayment, _sofaInterest, _notes,
     ]) { c.dispose(); }
     super.dispose();
   }
@@ -63,13 +66,29 @@ class _NewEntryScreenState extends ConsumerState<NewEntryScreen> {
         internalLoanInterestCollected:  _val(_internalInterest),
         toBank:                        _val(_toBank),
         fromBank:                      _val(_fromBank),
+        bankInterestReceived: _val(_bankInterest),
         sofaLoanDisbursed:             _val(_sofaDisbursed),
         sofaLoanRepayment:             _val(_sofaRepayment),
         sofaLoanInterestCollected:     _val(_sofaInterest),
         notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
       );
       if (mounted) context.go('/');
+    } on EntryConflict catch (conflict) {
+      if (!mounted) return;
+      final name = ref.read(groupsProvider).valueOrNull
+          ?.where((group) => group.id == conflict.draft.groupId)
+          .firstOrNull?.name ?? 'Group ${conflict.draft.groupId}';
+      try {
+        final resolved = await reviewEntryConflict(
+          context, conflict, groupName: name,
+          resolve: (item, keepDraft) => ref.read(entriesProvider.notifier).resolve(item, keepDraft),
+        );
+        if (resolved && mounted) context.go('/');
+      } catch (_) {
+        if (mounted) setState(() => _saveError = l10n.errorFailedToSave);
+      }
     } catch (_) {
+      if (!mounted) return;
       setState(() { _saveError = l10n.errorFailedToSave; });
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -81,7 +100,7 @@ class _NewEntryScreenState extends ConsumerState<NewEntryScreen> {
     final l10n = AppLocalizations.of(context);
 
     // Compute prior values when group + month are both selected
-    final groupsAsync = ref.watch(groupsProvider);
+    final groupsAsync = ref.watch(activeGroupsProvider);
     final group = (_groupId == null)
         ? null
         : groupsAsync.maybeWhen(
@@ -109,6 +128,7 @@ class _NewEntryScreenState extends ConsumerState<NewEntryScreen> {
     final priorInterest  = prior.fold(0.0, (s, e) => s + e.internalLoanInterestCollected);
     final priorToBank    = prior.fold(0.0, (s, e) => s + e.toBank);
     final priorFromBank  = prior.fold(0.0, (s, e) => s + e.fromBank);
+    final priorBankInterest = prior.fold(0.0, (sum, entry) => sum + entry.bankInterestReceived);
     final priorSofaDis   = prior.fold(0.0, (s, e) => s + e.sofaLoanDisbursed);
     final priorSofaRep   = prior.fold(0.0, (s, e) => s + e.sofaLoanRepayment);
     final priorSofaInt   = prior.fold(0.0, (s, e) => s + e.sofaLoanInterestCollected);
@@ -146,6 +166,7 @@ class _NewEntryScreenState extends ConsumerState<NewEntryScreen> {
                   internalInterest:  _internalInterest,
                   toBank:            _toBank,
                   fromBank:          _fromBank,
+          bankInterest: _bankInterest,
                   sofaDisbursed:     _sofaDisbursed,
                   sofaRepayment:     _sofaRepayment,
                   sofaInterest:      _sofaInterest,
@@ -156,6 +177,7 @@ class _NewEntryScreenState extends ConsumerState<NewEntryScreen> {
                   openingBankBalance: group?.openingBankBalance ?? 0,
                   priorToBank:     priorToBank,
                   priorFromBank:   priorFromBank,
+          priorBankInterest: priorBankInterest,
                   priorSofaDisbursed: priorSofaDis,
                   priorSofaRepayment: priorSofaRep,
                   priorSofaInterest:  priorSofaInt,
@@ -194,7 +216,7 @@ class _StepSelectGroup extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final groupsAsync = ref.watch(groupsProvider);
+    final groupsAsync = ref.watch(activeGroupsProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,12 +241,9 @@ class _StepSelectGroup extends ConsumerWidget {
                 villageMap.putIfAbsent(g.villageName, () => []).add(g);
               }
               final villages = villageMap.keys.toList()..sort();
-              final selectedVillage = selectedGroupId == null
-                  ? null
-                  : groups
-                      .firstWhere((g) => g.id == selectedGroupId,
-                          orElse: () => groups.first)
-                      .villageName;
+              final selectedVillage = groups
+                  .where((group) => group.id == selectedGroupId)
+                  .firstOrNull?.villageName;
               return ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: villages.length,

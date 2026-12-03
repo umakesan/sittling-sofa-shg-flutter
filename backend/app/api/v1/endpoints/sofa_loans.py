@@ -5,11 +5,12 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import db_session
-from app.models.group import Group
 from app.models.sofa_loan import SofaLoan
 from app.models.sofa_loan_entry import SofaLoanEntry
 from app.schemas.sofa_loan import SofaLoanCreate, SofaLoanRead
 from app.schemas.sofa_loan_entry import SofaLoanEntryRead
+
+from app.services.groups import require_active_group
 
 router = APIRouter()
 
@@ -57,9 +58,7 @@ def create_sofa_loan(
     payload: SofaLoanCreate,
     db: Session = Depends(db_session),
 ) -> SofaLoanRead:
-    group = db.get(Group, group_id)
-    if not group:
-        raise HTTPException(status_code=404, detail="Group not found.")
+    group = require_active_group(db, group_id)
 
     existing_active = (
         db.query(SofaLoan)

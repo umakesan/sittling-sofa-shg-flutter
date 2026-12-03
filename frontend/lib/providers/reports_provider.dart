@@ -188,14 +188,16 @@ class VillageBankSummary {
   final String villageName;
   final double totalDeposited;
   final double totalWithdrawn;
+  final double totalBankInterest;
   final int groupCount;
 
-  double get netFlow => totalDeposited - totalWithdrawn;
+  double get netFlow => totalDeposited - totalWithdrawn + totalBankInterest;
 
   const VillageBankSummary({
     required this.villageName,
     required this.totalDeposited,
     required this.totalWithdrawn,
+    required this.totalBankInterest,
     required this.groupCount,
   });
 }
@@ -204,15 +206,17 @@ class GroupBankSummary {
   final Group group;
   final double totalDeposited;
   final double totalWithdrawn;
+  final double totalBankInterest;
   final int entryCount;
   final String? lastEntryMonth;
 
-  double get netFlow => totalDeposited - totalWithdrawn;
+  double get netFlow => totalDeposited - totalWithdrawn + totalBankInterest;
 
   const GroupBankSummary({
     required this.group,
     required this.totalDeposited,
     required this.totalWithdrawn,
+    required this.totalBankInterest,
     required this.entryCount,
     this.lastEntryMonth,
   });
@@ -222,13 +226,15 @@ class MonthlyBankEntry {
   final String entryMonth;
   final double deposited;
   final double withdrawn;
+  final double bankInterest;
 
-  double get net => deposited - withdrawn;
+  double get net => deposited - withdrawn + bankInterest;
 
   const MonthlyBankEntry({
     required this.entryMonth,
     required this.deposited,
     required this.withdrawn,
+    required this.bankInterest,
   });
 }
 
@@ -259,6 +265,7 @@ List<VillageBankSummary> _buildVillageBank(
       villageName: v,
       totalDeposited: es.fold(0.0, (s, e) => s + e.toBank),
       totalWithdrawn: es.fold(0.0, (s, e) => s + e.fromBank),
+      totalBankInterest: es.fold(0.0, (s, e) => s + e.bankInterestReceived),
       groupCount: groups.where((g) => g.villageName == v).length,
     );
   }).toList();
@@ -283,6 +290,7 @@ List<GroupBankSummary> _buildGroupBank(
       group: g,
       totalDeposited: es.fold(0.0, (s, e) => s + e.toBank),
       totalWithdrawn: es.fold(0.0, (s, e) => s + e.fromBank),
+      totalBankInterest: es.fold(0.0, (s, e) => s + e.bankInterestReceived),
       entryCount: es.length,
       lastEntryMonth: es.isEmpty ? null : es.first.entryMonth,
     );
@@ -308,6 +316,7 @@ final groupBankLedgerProvider =
                             entryMonth: e.entryMonth,
                             deposited: e.toBank,
                             withdrawn: e.fromBank,
+                            bankInterest: e.bankInterestReceived,
                           ))
                       .toList()
                 );
@@ -423,7 +432,7 @@ class OverdueAlert {
 
 final overdueAlertsProvider =
     Provider<AsyncValue<List<OverdueAlert>>>((ref) => _combine(
-          ref.watch(groupsProvider),
+          ref.watch(activeGroupsProvider),
           ref.watch(entriesProvider),
           _buildOverdueAlerts,
         ));
@@ -556,7 +565,7 @@ class GroupHealthScore {
 
 final villageHealthProvider =
     Provider<AsyncValue<List<VillageHealthSummary>>>((ref) => _combine(
-          ref.watch(groupsProvider),
+          ref.watch(activeGroupsProvider),
           ref.watch(entriesProvider),
           _buildVillageHealth,
         ));
@@ -613,7 +622,7 @@ List<VillageHealthSummary> _buildVillageHealth(
 final groupHealthScoresProvider =
     Provider.family<AsyncValue<List<GroupHealthScore>>, String>(
         (ref, village) => _combine(
-              ref.watch(groupsProvider),
+              ref.watch(activeGroupsProvider),
               ref.watch(entriesProvider),
               (groups, entries) {
                 if (entries.isEmpty) return [];

@@ -1,3 +1,4 @@
+import '../theme/bank_amount.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -93,6 +94,7 @@ class EntryFormBody extends StatelessWidget {
   final TextEditingController internalInterest;
   final TextEditingController toBank;
   final TextEditingController fromBank;
+  final TextEditingController bankInterest;
   final TextEditingController sofaDisbursed;
   final TextEditingController sofaRepayment;
   final TextEditingController sofaInterest;
@@ -105,6 +107,7 @@ class EntryFormBody extends StatelessWidget {
   final double openingBankBalance; // group-level constant, never changes
   final double priorToBank;
   final double priorFromBank;
+  final double priorBankInterest;
   final double priorSofaDisbursed;
   final double priorSofaRepayment;
   final double priorSofaInterest;
@@ -122,6 +125,7 @@ class EntryFormBody extends StatelessWidget {
     required this.internalInterest,
     required this.toBank,
     required this.fromBank,
+    required this.bankInterest,
     required this.sofaDisbursed,
     required this.sofaRepayment,
     required this.sofaInterest,
@@ -132,6 +136,7 @@ class EntryFormBody extends StatelessWidget {
     required this.openingBankBalance,
     required this.priorToBank,
     required this.priorFromBank,
+    required this.priorBankInterest,
     required this.priorSofaDisbursed,
     required this.priorSofaRepayment,
     required this.priorSofaInterest,
@@ -147,6 +152,7 @@ class EntryFormBody extends StatelessWidget {
         internalInterest,
         toBank,
         fromBank,
+        bankInterest,
         sofaDisbursed,
         sofaRepayment,
         sofaInterest,
@@ -176,7 +182,8 @@ class EntryFormBody extends StatelessWidget {
 
         final totalToBank   = priorToBank   + inDep;  // step 5
         final totalFromBank = priorFromBank + inWith; // step 6
-        final closingBank = openingBankBalance + totalToBank - totalFromBank; // step 7
+        final totalBankInterest = priorBankInterest + _val(bankInterest);
+        final closingBank = openingBankBalance + totalToBank - totalFromBank + totalBankInterest;
 
         final totalDisbursed = priorSofaDisbursed + inDis; // step 8
         final totalRepaid    = priorSofaRepayment + inRep;
@@ -273,10 +280,34 @@ class EntryFormBody extends StatelessWidget {
                     textColor: _kBlueAccent,
                     hasBottomBorder: false,
                   ),
+                  _LedgerSectionHeader(
+                    prefix: '+',
+                    prefixColor: _kBlueAccent,
+                    title: l10n.bankInterestReceived,
+                  ),
+                  _LedgerSubrow(
+                    label: l10n.priorMonths,
+                    value: formatBankAmount(priorBankInterest),
+                    bg: _kBlueSubrow,
+                  ),
+                  _LedgerInputRow(
+                    label: l10n.metricThisMonth,
+                    controller: bankInterest,
+                    accentColor: _kBlueAccent,
+                    allowPaise: true,
+                    isLast: true,
+                  ),
+                  _LedgerSubtotal(
+                    label: l10n.totalBankInterestReceived,
+                    value: formatBankAmount(totalBankInterest),
+                    bg: _kBlueSubtotal,
+                    textColor: _kBlueAccent,
+                    hasBottomBorder: false,
+                  ),
                   const _LedgerSeparator(),
                   _LedgerClosing(
                     label: l10n.closingBalance,
-                    value: _inr(closingBank),
+                    value: formatBankAmount(closingBank),
                     valueColor: closingBank < 0 ? AppColors.error : _kBlueAccent,
                   ),
                 ],
@@ -739,12 +770,14 @@ class _LedgerInputRow extends StatelessWidget {
   final TextEditingController controller;
   final Color accentColor;
   final bool isLast;
+  final bool allowPaise;
 
   const _LedgerInputRow({
     required this.label,
     required this.controller,
     required this.accentColor,
     this.isLast = false,
+    this.allowPaise = false,
   });
 
   @override
@@ -765,7 +798,7 @@ class _LedgerInputRow extends StatelessWidget {
                   fontSize: 11.5, color: const Color(0xFF64748B), height: 1.3),
             ),
           ),
-          _FieldPill(controller: controller, accentColor: accentColor),
+          _FieldPill(controller: controller, accentColor: accentColor, allowPaise: allowPaise),
         ],
       ),
     );
@@ -943,7 +976,9 @@ class _FieldPill extends StatelessWidget {
   final TextEditingController controller;
   final Color accentColor;
 
-  const _FieldPill({required this.controller, required this.accentColor});
+  final bool allowPaise;
+
+  const _FieldPill({required this.controller, required this.accentColor, required this.allowPaise});
 
   @override
   Widget build(BuildContext context) {
@@ -955,9 +990,17 @@ class _FieldPill extends StatelessWidget {
       width: 135,
       child: TextField(
         controller: controller,
-        keyboardType: TextInputType.number,
+        keyboardType: TextInputType.numberWithOptions(decimal: allowPaise),
         textAlign: TextAlign.right,
-        inputFormatters: [_IndianNumberFormatter()],
+        inputFormatters: [
+          if (allowPaise)
+            TextInputFormatter.withFunction((oldValue, newValue) =>
+                RegExp(r'^\d{0,10}(\.\d{0,2})?$').hasMatch(newValue.text)
+                    ? newValue
+                    : oldValue)
+          else
+            _IndianNumberFormatter(),
+        ],
         style: GoogleFonts.notoSans(
           fontSize: 14,
           fontWeight: FontWeight.w700,

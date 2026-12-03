@@ -1,3 +1,4 @@
+import '../../theme/bank_amount.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -275,7 +276,8 @@ class BankFlowScreen extends ConsumerWidget {
         data: (villages) {
           final totalDeposited = villages.fold(0.0, (s, v) => s + v.totalDeposited);
           final totalWithdrawn = villages.fold(0.0, (s, v) => s + v.totalWithdrawn);
-          final netFlow = totalDeposited - totalWithdrawn;
+          final totalBankInterest = villages.fold(0.0, (s, v) => s + v.totalBankInterest);
+          final netFlow = totalDeposited - totalWithdrawn + totalBankInterest;
 
           return Align(
             alignment: Alignment.topCenter,
@@ -299,6 +301,10 @@ class BankFlowScreen extends ConsumerWidget {
                     rightAmount: totalWithdrawn,
                     rightIcon: Icons.arrow_circle_down_outlined,
                     rightColor: AppColors.pending,
+                  ),
+                  ListTile(
+                    title: Text(l10n.bankInterestReceived),
+                    trailing: Text(formatBankAmount(totalBankInterest)),
                   ),
                   const SizedBox(height: 20),
                   _SectionLabel(text: l10n.villagesCount(villages.length)),
@@ -357,7 +363,8 @@ class VillageBankScreen extends ConsumerWidget {
         data: (groups) {
           final totalDeposited = groups.fold(0.0, (s, g) => s + g.totalDeposited);
           final totalWithdrawn = groups.fold(0.0, (s, g) => s + g.totalWithdrawn);
-          final netFlow = totalDeposited - totalWithdrawn;
+          final totalBankInterest = groups.fold(0.0, (s, g) => s + g.totalBankInterest);
+          final netFlow = totalDeposited - totalWithdrawn + totalBankInterest;
 
           return Align(
             alignment: Alignment.topCenter,
@@ -381,6 +388,10 @@ class VillageBankScreen extends ConsumerWidget {
                     rightAmount: totalWithdrawn,
                     rightIcon: Icons.arrow_circle_down_outlined,
                     rightColor: AppColors.pending,
+                  ),
+                  ListTile(
+                    title: Text(l10n.bankInterestReceived),
+                    trailing: Text(formatBankAmount(totalBankInterest)),
                   ),
                   const SizedBox(height: 20),
                   _SectionLabel(text: l10n.groupsCount(groups.length)),
@@ -432,6 +443,13 @@ class GroupBankScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: 'Open group ledger',
+            icon: const Icon(Icons.receipt_long_outlined),
+            onPressed: () => context.push('/ledger/$groupId'),
+          ),
+        ],
         leading: BackButton(onPressed: () => context.pop()),
         title: dataAsync.maybeWhen(
           data: (d) => Text(d.$1?.name ?? l10n.bankFlowReport),
@@ -450,7 +468,8 @@ class GroupBankScreen extends ConsumerWidget {
           final ledger = payload.$2;
           final totalDeposited = ledger.fold(0.0, (s, e) => s + e.deposited);
           final totalWithdrawn = ledger.fold(0.0, (s, e) => s + e.withdrawn);
-          final netFlow = totalDeposited - totalWithdrawn;
+          final totalBankInterest = ledger.fold(0.0, (s, e) => s + e.bankInterest);
+          final netFlow = totalDeposited - totalWithdrawn + totalBankInterest;
 
           // Running cumulative bank balance (oldest first)
           final sorted = [...ledger]..sort((a, b) => a.entryMonth.compareTo(b.entryMonth));
@@ -500,6 +519,10 @@ class GroupBankScreen extends ConsumerWidget {
                     rightIcon: Icons.arrow_circle_down_outlined,
                     rightColor: AppColors.pending,
                   ),
+                  ListTile(
+                    title: Text(l10n.bankInterestReceived),
+                    trailing: Text(formatBankAmount(totalBankInterest)),
+                  ),
                   const SizedBox(height: 20),
                   _SectionLabel(text: l10n.monthlyLedger),
                   const SizedBox(height: 8),
@@ -514,6 +537,7 @@ class GroupBankScreen extends ConsumerWidget {
                     ...ledger.map((e) => _BankLedgerRow(entry: e, balance: balanceMap[e.entryMonth] ?? 0)),
                     const Divider(height: 1, color: AppColors.borderStrong),
                     _BankLedgerTotalRow(
+                        bankInterest: totalBankInterest,
                         totalDeposited: totalDeposited,
                         totalWithdrawn: totalWithdrawn,
                         netFlow: netFlow,
@@ -541,6 +565,7 @@ class _BankLedgerHeader extends StatelessWidget {
         Expanded(flex: 3, child: Text(l10n.month, style: AppTextStyles.sectionHeader)),
         Expanded(flex: 2, child: Text(l10n.deposited, textAlign: TextAlign.right, style: AppTextStyles.sectionHeader)),
         Expanded(flex: 2, child: Text(l10n.withdrawn, textAlign: TextAlign.right, style: AppTextStyles.sectionHeader)),
+        Expanded(flex: 2, child: Text('Interest', textAlign: TextAlign.right, style: AppTextStyles.sectionHeader)),
         Expanded(flex: 3, child: Text(l10n.netFlow, textAlign: TextAlign.right,
             style: AppTextStyles.sectionHeader.copyWith(color: AppColors.primary))),
       ]),
@@ -566,6 +591,7 @@ class _BankLedgerRow extends StatelessWidget {
         Expanded(flex: 2, child: Text(_fmtCompact(entry.withdrawn),
             textAlign: TextAlign.right,
             style: AppTextStyles.amountSmall.copyWith(color: AppColors.pending))),
+        Expanded(flex: 2, child: Text(formatBankAmount(entry.bankInterest), textAlign: TextAlign.right, style: AppTextStyles.amountSmall)),
         Expanded(flex: 3, child: Text(_fmtCompact(balance),
             textAlign: TextAlign.right,
             style: AppTextStyles.amountSmall.copyWith(
@@ -578,12 +604,14 @@ class _BankLedgerRow extends StatelessWidget {
 class _BankLedgerTotalRow extends StatelessWidget {
   final double totalDeposited;
   final double totalWithdrawn;
+  final double bankInterest;
   final double netFlow;
   final AppLocalizations l10n;
 
   const _BankLedgerTotalRow({
     required this.totalDeposited,
     required this.totalWithdrawn,
+    required this.bankInterest,
     required this.netFlow,
     required this.l10n,
   });
@@ -599,6 +627,7 @@ class _BankLedgerTotalRow extends StatelessWidget {
             textAlign: TextAlign.right, style: AppTextStyles.amountSmall)),
         Expanded(flex: 2, child: Text(_fmtCompact(totalWithdrawn),
             textAlign: TextAlign.right, style: AppTextStyles.amountSmall)),
+        Expanded(flex: 2, child: Text(formatBankAmount(bankInterest), textAlign: TextAlign.right, style: AppTextStyles.amountSmall)),
         Expanded(flex: 3, child: Text(_fmtCompact(netFlow),
             textAlign: TextAlign.right,
             style: AppTextStyles.amountSmall.copyWith(

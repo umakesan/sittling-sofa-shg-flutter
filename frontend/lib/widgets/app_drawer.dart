@@ -8,6 +8,9 @@ import 'package:go_router/go_router.dart';
 import '../database/sync_service.dart';
 import '../providers/auth_provider.dart';
 import '../providers/entries_provider.dart';
+import '../providers/groups_provider.dart';
+import '../models/group.dart';
+import 'entry_conflict_dialog.dart';
 import '../providers/locale_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -195,6 +198,16 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
           ],
 
 
+          if (user?.isAdmin ?? false)
+            ListTile(
+              leading: const Icon(Icons.groups_outlined),
+              title: Text(_l10n.manageGroups),
+              onTap: () {
+                final router = GoRouter.of(context);
+                Navigator.of(context).pop();
+                router.push('/admin/groups');
+              },
+            ),
           const Spacer(),
 
           // Logout
@@ -239,6 +252,17 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
     });
 
     final report = await ref.read(entriesProvider.notifier).sync();
+    if (mounted && (report.issues.isNotEmpty || report.errorMessage != null)) {
+      final groups = await ref.read(groupsProvider.future).catchError((Object _) =>
+          const <Group>[]);
+      if (mounted) {
+        await showSyncIssues(
+          context, report, groups,
+          (conflict, keepDraft) => ref.read(entriesProvider.notifier).resolve(conflict, keepDraft),
+        );
+      }
+    }
+
 
     if (!mounted) return;
     setState(() {

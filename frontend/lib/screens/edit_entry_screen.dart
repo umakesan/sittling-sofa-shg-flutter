@@ -9,6 +9,8 @@ import '../providers/entries_provider.dart';
 import '../providers/groups_provider.dart';
 import '../theme/app_text_styles.dart';
 import 'entry_form_body.dart';
+import '../repositories/entry_writer.dart';
+import '../widgets/entry_conflict_dialog.dart';
 
 class EditEntryScreen extends ConsumerStatefulWidget {
   final MonthEntry entry;
@@ -24,6 +26,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   late final TextEditingController _internalInterest;
   late final TextEditingController _toBank;
   late final TextEditingController _fromBank;
+  late final TextEditingController _bankInterest;
   late final TextEditingController _sofaDisbursed;
   late final TextEditingController _sofaRepayment;
   late final TextEditingController _sofaInterest;
@@ -41,6 +44,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     _internalInterest = TextEditingController(text: _fmt(e.internalLoanInterestCollected));
     _toBank           = TextEditingController(text: _fmt(e.toBank));
     _fromBank         = TextEditingController(text: _fmt(e.fromBank));
+    _bankInterest = TextEditingController(text: e.bankInterestReceived == 0 ? '' : e.bankInterestReceived.toStringAsFixed(2));
     _sofaDisbursed    = TextEditingController(text: _fmt(e.sofaLoanDisbursed));
     _sofaRepayment    = TextEditingController(text: _fmt(e.sofaLoanRepayment));
     _sofaInterest     = TextEditingController(text: _fmt(e.sofaLoanInterestCollected));
@@ -51,7 +55,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   void dispose() {
     for (final c in [
       _savings, _internalPrincipal, _internalInterest,
-      _toBank, _fromBank, _sofaDisbursed, _sofaRepayment, _sofaInterest, _notes,
+      _toBank, _fromBank, _bankInterest, _sofaDisbursed, _sofaRepayment, _sofaInterest, _notes,
     ]) { c.dispose(); }
     super.dispose();
   }
@@ -86,14 +90,31 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
         internalLoanInterestCollected:  _val(_internalInterest),
         toBank:                        _val(_toBank),
         fromBank:                      _val(_fromBank),
+        bankInterestReceived: _val(_bankInterest),
         sofaLoanDisbursed:             _val(_sofaDisbursed),
         sofaLoanRepayment:             _val(_sofaRepayment),
         sofaLoanInterestCollected:     _val(_sofaInterest),
-        notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+        notes: _notes.text.trim(),
+        clearNotes: _notes.text.trim().isEmpty,
       );
       await ref.read(entriesProvider.notifier).updateEntry(updated);
       if (mounted) context.pop();
+    } on EntryConflict catch (conflict) {
+      if (!mounted) return;
+      final name = ref.read(groupsProvider).valueOrNull
+          ?.where((group) => group.id == conflict.draft.groupId)
+          .firstOrNull?.name ?? 'Group ${conflict.draft.groupId}';
+      try {
+        final resolved = await reviewEntryConflict(
+          context, conflict, groupName: name,
+          resolve: (item, keepDraft) => ref.read(entriesProvider.notifier).resolve(item, keepDraft),
+        );
+        if (resolved && mounted) context.pop();
+      } catch (_) {
+        if (mounted) setState(() => _saveError = l10n.errorFailedToSave);
+      }
     } catch (_) {
+      if (!mounted) return;
       setState(() { _saveError = AppLocalizations.of(context).errorFailedToSave; });
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -126,6 +147,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     final priorInterest   = prior.fold(0.0, (s, e) => s + e.internalLoanInterestCollected);
     final priorToBank     = prior.fold(0.0, (s, e) => s + e.toBank);
     final priorFromBank   = prior.fold(0.0, (s, e) => s + e.fromBank);
+    final priorBankInterest = prior.fold(0.0, (sum, entry) => sum + entry.bankInterestReceived);
     final priorSofaDis    = prior.fold(0.0, (s, e) => s + e.sofaLoanDisbursed);
     final priorSofaRep    = prior.fold(0.0, (s, e) => s + e.sofaLoanRepayment);
     final priorSofaInt    = prior.fold(0.0, (s, e) => s + e.sofaLoanInterestCollected);
@@ -147,6 +169,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
           internalInterest:  _internalInterest,
           toBank:            _toBank,
           fromBank:          _fromBank,
+          bankInterest: _bankInterest,
           sofaDisbursed:     _sofaDisbursed,
           sofaRepayment:     _sofaRepayment,
           sofaInterest:      _sofaInterest,
@@ -157,6 +180,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
           openingBankBalance: group?.openingBankBalance ?? 0,
           priorToBank:     priorToBank,
           priorFromBank:   priorFromBank,
+          priorBankInterest: priorBankInterest,
           priorSofaDisbursed: priorSofaDis,
           priorSofaRepayment: priorSofaRep,
           priorSofaInterest:  priorSofaInt,

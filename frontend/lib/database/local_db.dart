@@ -60,6 +60,9 @@ class MonthEntriesTable extends Table {
       real().named('internal_loan_interest_collected').withDefault(const Constant(0))();
   RealColumn get toBank => real().named('to_bank').withDefault(const Constant(0))();
   RealColumn get fromBank => real().named('from_bank').withDefault(const Constant(0))();
+  RealColumn get bankInterestReceived =>
+      real().named('bank_interest_received').withDefault(const Constant(0))();
+  IntColumn get revision => integer().nullable()();
   RealColumn get sofaLoanDisbursed =>
       real().named('sofa_loan_disbursed').withDefault(const Constant(0))();
   RealColumn get sofaLoanRepayment =>
@@ -86,9 +89,22 @@ class MonthEntriesTable extends Table {
 @DriftDatabase(tables: [UserCacheTable, GroupsTable, MonthEntriesTable])
 class LocalDb extends _$LocalDb {
   LocalDb() : super(openConnection());
+  LocalDb.withExecutor(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (migrator, from, to) async {
+          if (from < 2) {
+            await transaction(() async {
+              await migrator.addColumn(monthEntriesTable, monthEntriesTable.bankInterestReceived);
+              await migrator.addColumn(monthEntriesTable, monthEntriesTable.revision);
+            });
+          }
+        },
+      );
 
   // -- User cache (offline auth) --
 
@@ -151,8 +167,7 @@ class LocalDb extends _$LocalDb {
 
   // -- Month Entries --
 
-  Future<void> insertEntry(MonthEntry entry) async {
-    await into(monthEntriesTable).insert(
+  MonthEntriesTableCompanion _entryValues(MonthEntry entry) =>
       MonthEntriesTableCompanion.insert(
         localId: entry.localId,
         serverId: Value(entry.serverId),
@@ -164,31 +179,60 @@ class LocalDb extends _$LocalDb {
         internalLoanInterestCollected: Value(entry.internalLoanInterestCollected),
         toBank: Value(entry.toBank),
         fromBank: Value(entry.fromBank),
+        bankInterestReceived: Value(entry.bankInterestReceived),
+        revision: Value(entry.revision),
         sofaLoanDisbursed: Value(entry.sofaLoanDisbursed),
         sofaLoanRepayment: Value(entry.sofaLoanRepayment),
         sofaLoanInterestCollected: Value(entry.sofaLoanInterestCollected),
         notes: Value(entry.notes),
         warningFlags: Value(jsonEncode(entry.warningFlags)),
-        syncStatus: Value(entry.syncStatus.name == 'pendingSync' ? 'pending_sync' : 'synced'),
+        syncStatus: Value(entry.syncStatus == SyncStatus.pendingSync ? 'pending_sync' : 'synced'),
         createdAt: entry.createdAt.toIso8601String(),
         updatedAt: entry.updatedAt.toIso8601String(),
-      ),
-    );
+      );
+
+  Future<void> insertEntry(MonthEntry entry) async {
+    await transaction(() async {
+      final duplicate = await (select(monthEntriesTable)
+            ..where((t) => t.groupId.equals(entry.groupId) &
+                t.entryMonth.equals(entry.entryMonth)))
+          .get();
+      if (duplicate.isNotEmpty) {
+        throw StateError('This group already has an entry for that month.');
+      }
+      await into(monthEntriesTable).insert(_entryValues(entry));
+    });
   }
 
-  Future<void> markEntrySynced(String localId, int serverId) async {
-    await (update(monthEntriesTable)..where((t) => t.localId.equals(localId))).write(
-      MonthEntriesTableCompanion(
-        serverId: Value(serverId),
-        syncStatus: const Value('synced'),
-        updatedAt: Value(DateTime.now().toIso8601String()),
-      ),
-    );
+  Future<void> acceptSyncedEntry(MonthEntry draft, MonthEntry saved) async {
+    await transaction(() async {
+      final changed = await (update(monthEntriesTable)
+            ..where((t) => t.localId.equals(draft.localId) &
+                t.updatedAt.equals(draft.updatedAt.toIso8601String())))
+          .write(_entryValues(saved.copyWith(localId: draft.localId)));
+      if (changed > 0) {
+        await (delete(monthEntriesTable)
+              ..where((t) => t.groupId.equals(saved.groupId) &
+                  t.entryMonth.equals(saved.entryMonth) &
+                  t.localId.equals(draft.localId).not() &
+                  t.syncStatus.equals('synced')))
+            .go();
+      }
+    });
   }
 
   Future<List<MonthEntry>> getAllEntries() async {
     final rows = await select(monthEntriesTable).get();
-    return rows.map(_rowToEntry).toList();
+    rows.sort((a, b) {
+      final pending = (b.syncStatus == 'pending_sync' ? 1 : 0)
+          .compareTo(a.syncStatus == 'pending_sync' ? 1 : 0);
+      return pending != 0 ? pending : b.updatedAt.compareTo(a.updatedAt);
+    });
+    final visible = <(int, String), MonthEntry>{};
+    for (final row in rows) {
+      visible.putIfAbsent((row.groupId, row.entryMonth), () => _rowToEntry(row));
+    }
+    return visible.values.toList();
   }
 
   Future<List<MonthEntry>> getPendingEntries() async {
@@ -198,47 +242,24 @@ class LocalDb extends _$LocalDb {
     return rows.map(_rowToEntry).toList();
   }
 
-  // Downloads server entries without overwriting device-created ones that are already synced.
   Future<void> upsertServerEntries(List<MonthEntry> entries) async {
-    final knownServerIds = await _getKnownServerIds();
-    final incoming = entries
-        .where((e) => e.serverId != null && !knownServerIds.contains(e.serverId))
-        .toList();
-    if (incoming.isEmpty) return;
-    await batch((b) {
-      b.insertAllOnConflictUpdate(
-        monthEntriesTable,
-        incoming.map(
-          (e) => MonthEntriesTableCompanion.insert(
-            localId: e.localId,
-            serverId: Value(e.serverId),
-            groupId: e.groupId,
-            entryMonth: e.entryMonth,
-            entryMode: Value(e.entryMode.name),
-            savingsCollected: Value(e.savingsCollected),
-            internalLoanPrincipalDisbursed: Value(e.internalLoanPrincipalDisbursed),
-            internalLoanInterestCollected: Value(e.internalLoanInterestCollected),
-            toBank: Value(e.toBank),
-            fromBank: Value(e.fromBank),
-            sofaLoanDisbursed: Value(e.sofaLoanDisbursed),
-            sofaLoanRepayment: Value(e.sofaLoanRepayment),
-            sofaLoanInterestCollected: Value(e.sofaLoanInterestCollected),
-            notes: Value(e.notes),
-            warningFlags: Value(jsonEncode(e.warningFlags)),
-            syncStatus: const Value('synced'),
-            createdAt: e.createdAt.toIso8601String(),
-            updatedAt: e.updatedAt.toIso8601String(),
-          ),
-        ),
-      );
+    await transaction(() async {
+      final rows = await select(monthEntriesTable).get();
+      final byMonth = <(int, String), List<MonthEntriesTableData>>{};
+      for (final row in rows) {
+        (byMonth[(row.groupId, row.entryMonth)] ??= []).add(row);
+      }
+      for (final entry in entries) {
+        final sameMonth = byMonth[(entry.groupId, entry.entryMonth)] ?? [];
+        if (sameMonth.any((row) => row.syncStatus == 'pending_sync')) continue;
+        final current = sameMonth.firstOrNull;
+        if (current == null || (current.revision ?? 0) <= (entry.revision ?? 0)) {
+          await into(monthEntriesTable).insertOnConflictUpdate(
+            _entryValues(entry.copyWith(localId: current?.localId)),
+          );
+        }
+      }
     });
-  }
-
-  Future<Set<int>> _getKnownServerIds() async {
-    final rows = await (select(monthEntriesTable)
-          ..where((t) => t.serverId.isNotNull()))
-        .get();
-    return rows.map((r) => r.serverId!).toSet();
   }
 
   Future<void> updateEntry(MonthEntry entry) async {
@@ -249,6 +270,7 @@ class LocalDb extends _$LocalDb {
         internalLoanInterestCollected: Value(entry.internalLoanInterestCollected),
         toBank: Value(entry.toBank),
         fromBank: Value(entry.fromBank),
+        bankInterestReceived: Value(entry.bankInterestReceived),
         sofaLoanDisbursed: Value(entry.sofaLoanDisbursed),
         sofaLoanRepayment: Value(entry.sofaLoanRepayment),
         sofaLoanInterestCollected: Value(entry.sofaLoanInterestCollected),
@@ -271,6 +293,8 @@ class LocalDb extends _$LocalDb {
         internalLoanInterestCollected: r.internalLoanInterestCollected,
         toBank: r.toBank,
         fromBank: r.fromBank,
+        bankInterestReceived: r.bankInterestReceived,
+        revision: r.revision,
         sofaLoanDisbursed: r.sofaLoanDisbursed,
         sofaLoanRepayment: r.sofaLoanRepayment,
         sofaLoanInterestCollected: r.sofaLoanInterestCollected,

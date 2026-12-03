@@ -203,7 +203,7 @@ class _TableRow extends StatelessWidget {
               Text(row.villageName, style: AppTextStyles.title),
               const SizedBox(height: 2),
               Text(
-                '${l10n.groupsCount(row.groupCount)}  ·  ${l10n.groupsCount(row.activeGroupCount)} active',
+                '${l10n.groupsCount(row.groupCount)}  ·  ${l10n.groupsCount(row.activeGroupCount)} reported in last 3 months',
                 style: AppTextStyles.label.copyWith(color: AppColors.textTertiary),
               ),
             ],
@@ -258,7 +258,7 @@ class _TableFooter extends StatelessWidget {
               Text(l10n.metricTotal.toUpperCase(),
                   style: AppTextStyles.label.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text('${l10n.groupsCount(totalGroups)}  ·  ${l10n.groupsCount(activeGroups)} active',
+              Text('${l10n.groupsCount(totalGroups)}  ·  ${l10n.groupsCount(activeGroups)} reported in last 3 months',
                   style: AppTextStyles.label.copyWith(color: AppColors.textTertiary)),
             ],
           ),

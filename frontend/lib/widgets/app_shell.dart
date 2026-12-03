@@ -7,6 +7,10 @@ import 'package:shg_portal/l10n/app_localizations.dart';
 
 import '../database/sync_service.dart';
 import '../providers/entries_provider.dart';
+import '../providers/groups_provider.dart';
+import '../models/group.dart';
+import 'entry_conflict_dialog.dart';
+import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import 'sofa_logo.dart';
 
@@ -23,6 +27,7 @@ class AppShell extends ConsumerWidget {
     final location = GoRouterState.of(context).matchedLocation;
     final currentLocale = ref.watch(localeProvider);
 
+    final isAdmin = ref.watch(authProvider)?.isAdmin ?? false;
     final selectedIndex = _locationToIndex(location);
 
     return Scaffold(
@@ -46,6 +51,11 @@ class AppShell extends ConsumerWidget {
                 selectedIcon: const Icon(Icons.bar_chart_rounded),
                 label: Text(l10n.dashboard),
               ),
+              if (isAdmin)
+                NavigationRailDestination(
+                  icon: const Icon(Icons.groups_outlined),
+                  label: Text(l10n.manageGroups),
+                ),
             ],
             trailing: Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -89,6 +99,7 @@ class AppShell extends ConsumerWidget {
   }
 
   int _locationToIndex(String location) {
+    if (location == '/admin/groups') return 2;
     if (location.startsWith('/dashboard')) return 1;
     return 0;
   }
@@ -99,6 +110,8 @@ class AppShell extends ConsumerWidget {
         context.go('/');
       case 1:
         context.go('/dashboard');
+      case 2:
+        context.go('/admin/groups');
     }
   }
 
@@ -138,6 +151,17 @@ class _NavSyncButtonState extends ConsumerState<_NavSyncButton> {
 
     setState(() => _syncing = true);
     final report = await ref.read(entriesProvider.notifier).sync();
+    if (mounted && (report.issues.isNotEmpty || report.errorMessage != null)) {
+      final groups = await ref.read(groupsProvider.future).catchError((Object _) =>
+          const <Group>[]);
+      if (mounted) {
+        await showSyncIssues(
+          context, report, groups,
+          (conflict, keepDraft) => ref.read(entriesProvider.notifier).resolve(conflict, keepDraft),
+        );
+      }
+    }
+
     if (!mounted) return;
     setState(() => _syncing = false);
 

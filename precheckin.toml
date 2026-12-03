@@ -1,0 +1,17 @@
+[project]
+format = [{ argv = ["git", "diff", "--check", "HEAD"] }]
+lint = "none: Flutter lint runs with type checking"
+typecheck = [
+  { cwd = "frontend", argv = ["flutter", "analyze", "--no-pub", "--no-fatal-infos", "--no-fatal-warnings"] },
+]
+test = [
+  { cwd = "backend", argv = [".venv/bin/python", "-m", "pytest", "-q"] },
+  { cwd = "frontend", argv = ["flutter", "test", "--no-pub", "test/month_entry_sync_test.dart", "test/entry_conflict_dialog_test.dart"] },
+]
+build = [
+  { cwd = "frontend", argv = ["flutter", "build", "web", "--profile", "--no-pub"] },
+]
+
+[licenses]
+allow = ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD"]
+deny = ["AGPL-3.0-only", "AGPL-3.0-or-later", "SSPL-1.0"]
