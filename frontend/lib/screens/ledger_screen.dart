@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿import '../theme/bank_amount.dart';
+import 'package:flutter/material.dart';
 import 'package:shg_portal/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -53,7 +54,9 @@ class LedgerScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(group?.name ?? l10n.groupLedger),
+        title: Text(group?.isActive == false
+            ? '${group!.name} · Inactive'
+            : group?.name ?? l10n.groupLedger),
       ),
       body: entriesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -72,6 +75,11 @@ class LedgerScreen extends ConsumerWidget {
             totalSavings += e.savingsCollected;
           }
           final lastEntry = groupEntries.isEmpty ? null : groupEntries.first;
+          final credit = groupEntries.fold(0.0, (sum, entry) => sum + entry.bankInterestReceived);
+          final bankBalance = groupEntries.fold(
+            (group?.openingBankBalance ?? 0) + credit,
+            (sum, entry) => sum + entry.toBank - entry.fromBank,
+          );
 
           return Align(
             alignment: Alignment.topCenter,
@@ -90,6 +98,24 @@ class LedgerScreen extends ConsumerWidget {
                       hasPastLoans: hasPastLoans,
                     ),
                   ),
+                  if (groupEntries.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Card(
+                          child: Column(children: [
+                            ListTile(
+                              title: const Text('Bank interest received'),
+                              trailing: Text(formatBankAmount(credit)),
+                            ),
+                            ListTile(
+                              title: Text(l10n.closingBalance),
+                              trailing: Text(formatBankAmount(bankBalance)),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ),
                   if (groupEntries.isEmpty)
                     SliverFillRemaining(
                       child: Center(

@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager
 
 from app.api.deps import db_session, require_admin
 from app.models.group import Group
 from app.models.village import Village
-from app.schemas.group import GroupCreate, GroupRead
+from app.schemas.group import GroupCreate, GroupRead, GroupUpdate
 
 router = APIRouter()
 
@@ -58,4 +59,31 @@ def create_group(
     db.commit()
     db.refresh(group)
     group.village = village
+    return _to_read(group)
+
+
+@router.patch("/{group_id}", response_model=GroupRead)
+def update_group(
+    group_id: int,
+    payload: GroupUpdate,
+    db: Session = Depends(db_session),
+    _: None = Depends(require_admin),
+) -> GroupRead:
+    group = db.get(Group, group_id, with_for_update=True)
+    if group is None:
+        raise HTTPException(status_code=404, detail="Group not found.")
+    fields = payload.model_dump(exclude_unset=True)
+    village_name = fields.pop("village_name", None)
+    if village_name is not None:
+        village = db.query(Village).filter(Village.name == village_name).first()
+        if village is None:
+            raise HTTPException(status_code=422, detail="Village not found.")
+        group.village = village
+    for field, value in fields.items():
+        setattr(group, field, value)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Group code already exists.")
     return _to_read(group)

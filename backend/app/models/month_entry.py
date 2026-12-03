@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from decimal import Decimal
 from enum import Enum
 
 from sqlalchemy import Date, DateTime, Enum as SqlEnum, ForeignKey, JSON, Numeric, String, UniqueConstraint
@@ -43,6 +44,10 @@ class MonthEntry(Base):
     )
     to_bank: Mapped[float] = mapped_column(Numeric(12, 2), default=0, nullable=False)
     from_bank: Mapped[float] = mapped_column(Numeric(12, 2), default=0, nullable=False)
+    bank_interest_received: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), default=0, server_default="0", nullable=False,
+    )
+    revision: Mapped[int] = mapped_column(default=1, server_default="1", nullable=False)
     sofa_loan_entry_id: Mapped[int | None] = mapped_column(
         ForeignKey("sofa_loan_entries.id"), nullable=True
     )

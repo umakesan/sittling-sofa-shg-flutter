@@ -650,6 +650,20 @@ class $MonthEntriesTableTable extends MonthEntriesTable
       type: DriftSqlType.double,
       requiredDuringInsert: false,
       defaultValue: const Constant(0));
+  static const VerificationMeta _bankInterestReceivedMeta =
+      const VerificationMeta('bankInterestReceived');
+  @override
+  late final GeneratedColumn<double> bankInterestReceived =
+      GeneratedColumn<double>('bank_interest_received', aliasedName, false,
+          type: DriftSqlType.double,
+          requiredDuringInsert: false,
+          defaultValue: const Constant(0));
+  static const VerificationMeta _revisionMeta =
+      const VerificationMeta('revision');
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+      'revision', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   static const VerificationMeta _sofaLoanDisbursedMeta =
       const VerificationMeta('sofaLoanDisbursed');
   @override
@@ -720,6 +734,8 @@ class $MonthEntriesTableTable extends MonthEntriesTable
         internalLoanInterestCollected,
         toBank,
         fromBank,
+        bankInterestReceived,
+        revision,
         sofaLoanDisbursed,
         sofaLoanRepayment,
         sofaLoanInterestCollected,
@@ -795,6 +811,16 @@ class $MonthEntriesTableTable extends MonthEntriesTable
     if (data.containsKey('from_bank')) {
       context.handle(_fromBankMeta,
           fromBank.isAcceptableOrUnknown(data['from_bank']!, _fromBankMeta));
+    }
+    if (data.containsKey('bank_interest_received')) {
+      context.handle(
+          _bankInterestReceivedMeta,
+          bankInterestReceived.isAcceptableOrUnknown(
+              data['bank_interest_received']!, _bankInterestReceivedMeta));
+    }
+    if (data.containsKey('revision')) {
+      context.handle(_revisionMeta,
+          revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta));
     }
     if (data.containsKey('sofa_loan_disbursed')) {
       context.handle(
@@ -874,6 +900,11 @@ class $MonthEntriesTableTable extends MonthEntriesTable
           .read(DriftSqlType.double, data['${effectivePrefix}to_bank'])!,
       fromBank: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}from_bank'])!,
+      bankInterestReceived: attachedDatabase.typeMapping.read(
+          DriftSqlType.double,
+          data['${effectivePrefix}bank_interest_received'])!,
+      revision: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}revision']),
       sofaLoanDisbursed: attachedDatabase.typeMapping.read(
           DriftSqlType.double, data['${effectivePrefix}sofa_loan_disbursed'])!,
       sofaLoanRepayment: attachedDatabase.typeMapping.read(
@@ -912,6 +943,8 @@ class MonthEntriesTableData extends DataClass
   final double internalLoanInterestCollected;
   final double toBank;
   final double fromBank;
+  final double bankInterestReceived;
+  final int? revision;
   final double sofaLoanDisbursed;
   final double sofaLoanRepayment;
   final double sofaLoanInterestCollected;
@@ -931,6 +964,8 @@ class MonthEntriesTableData extends DataClass
       required this.internalLoanInterestCollected,
       required this.toBank,
       required this.fromBank,
+      required this.bankInterestReceived,
+      this.revision,
       required this.sofaLoanDisbursed,
       required this.sofaLoanRepayment,
       required this.sofaLoanInterestCollected,
@@ -956,6 +991,10 @@ class MonthEntriesTableData extends DataClass
         Variable<double>(internalLoanInterestCollected);
     map['to_bank'] = Variable<double>(toBank);
     map['from_bank'] = Variable<double>(fromBank);
+    map['bank_interest_received'] = Variable<double>(bankInterestReceived);
+    if (!nullToAbsent || revision != null) {
+      map['revision'] = Variable<int>(revision);
+    }
     map['sofa_loan_disbursed'] = Variable<double>(sofaLoanDisbursed);
     map['sofa_loan_repayment'] = Variable<double>(sofaLoanRepayment);
     map['sofa_loan_interest_collected'] =
@@ -984,6 +1023,10 @@ class MonthEntriesTableData extends DataClass
       internalLoanInterestCollected: Value(internalLoanInterestCollected),
       toBank: Value(toBank),
       fromBank: Value(fromBank),
+      bankInterestReceived: Value(bankInterestReceived),
+      revision: revision == null && nullToAbsent
+          ? const Value.absent()
+          : Value(revision),
       sofaLoanDisbursed: Value(sofaLoanDisbursed),
       sofaLoanRepayment: Value(sofaLoanRepayment),
       sofaLoanInterestCollected: Value(sofaLoanInterestCollected),
@@ -1012,6 +1055,9 @@ class MonthEntriesTableData extends DataClass
           serializer.fromJson<double>(json['internalLoanInterestCollected']),
       toBank: serializer.fromJson<double>(json['toBank']),
       fromBank: serializer.fromJson<double>(json['fromBank']),
+      bankInterestReceived:
+          serializer.fromJson<double>(json['bankInterestReceived']),
+      revision: serializer.fromJson<int?>(json['revision']),
       sofaLoanDisbursed: serializer.fromJson<double>(json['sofaLoanDisbursed']),
       sofaLoanRepayment: serializer.fromJson<double>(json['sofaLoanRepayment']),
       sofaLoanInterestCollected:
@@ -1039,6 +1085,8 @@ class MonthEntriesTableData extends DataClass
           serializer.toJson<double>(internalLoanInterestCollected),
       'toBank': serializer.toJson<double>(toBank),
       'fromBank': serializer.toJson<double>(fromBank),
+      'bankInterestReceived': serializer.toJson<double>(bankInterestReceived),
+      'revision': serializer.toJson<int?>(revision),
       'sofaLoanDisbursed': serializer.toJson<double>(sofaLoanDisbursed),
       'sofaLoanRepayment': serializer.toJson<double>(sofaLoanRepayment),
       'sofaLoanInterestCollected':
@@ -1062,6 +1110,8 @@ class MonthEntriesTableData extends DataClass
           double? internalLoanInterestCollected,
           double? toBank,
           double? fromBank,
+          double? bankInterestReceived,
+          Value<int?> revision = const Value.absent(),
           double? sofaLoanDisbursed,
           double? sofaLoanRepayment,
           double? sofaLoanInterestCollected,
@@ -1083,6 +1133,8 @@ class MonthEntriesTableData extends DataClass
             internalLoanInterestCollected ?? this.internalLoanInterestCollected,
         toBank: toBank ?? this.toBank,
         fromBank: fromBank ?? this.fromBank,
+        bankInterestReceived: bankInterestReceived ?? this.bankInterestReceived,
+        revision: revision.present ? revision.value : this.revision,
         sofaLoanDisbursed: sofaLoanDisbursed ?? this.sofaLoanDisbursed,
         sofaLoanRepayment: sofaLoanRepayment ?? this.sofaLoanRepayment,
         sofaLoanInterestCollected:
@@ -1113,6 +1165,10 @@ class MonthEntriesTableData extends DataClass
           : this.internalLoanInterestCollected,
       toBank: data.toBank.present ? data.toBank.value : this.toBank,
       fromBank: data.fromBank.present ? data.fromBank.value : this.fromBank,
+      bankInterestReceived: data.bankInterestReceived.present
+          ? data.bankInterestReceived.value
+          : this.bankInterestReceived,
+      revision: data.revision.present ? data.revision.value : this.revision,
       sofaLoanDisbursed: data.sofaLoanDisbursed.present
           ? data.sofaLoanDisbursed.value
           : this.sofaLoanDisbursed,
@@ -1148,6 +1204,8 @@ class MonthEntriesTableData extends DataClass
               'internalLoanInterestCollected: $internalLoanInterestCollected, ')
           ..write('toBank: $toBank, ')
           ..write('fromBank: $fromBank, ')
+          ..write('bankInterestReceived: $bankInterestReceived, ')
+          ..write('revision: $revision, ')
           ..write('sofaLoanDisbursed: $sofaLoanDisbursed, ')
           ..write('sofaLoanRepayment: $sofaLoanRepayment, ')
           ..write('sofaLoanInterestCollected: $sofaLoanInterestCollected, ')
@@ -1172,6 +1230,8 @@ class MonthEntriesTableData extends DataClass
       internalLoanInterestCollected,
       toBank,
       fromBank,
+      bankInterestReceived,
+      revision,
       sofaLoanDisbursed,
       sofaLoanRepayment,
       sofaLoanInterestCollected,
@@ -1196,6 +1256,8 @@ class MonthEntriesTableData extends DataClass
               this.internalLoanInterestCollected &&
           other.toBank == this.toBank &&
           other.fromBank == this.fromBank &&
+          other.bankInterestReceived == this.bankInterestReceived &&
+          other.revision == this.revision &&
           other.sofaLoanDisbursed == this.sofaLoanDisbursed &&
           other.sofaLoanRepayment == this.sofaLoanRepayment &&
           other.sofaLoanInterestCollected == this.sofaLoanInterestCollected &&
@@ -1218,6 +1280,8 @@ class MonthEntriesTableCompanion
   final Value<double> internalLoanInterestCollected;
   final Value<double> toBank;
   final Value<double> fromBank;
+  final Value<double> bankInterestReceived;
+  final Value<int?> revision;
   final Value<double> sofaLoanDisbursed;
   final Value<double> sofaLoanRepayment;
   final Value<double> sofaLoanInterestCollected;
@@ -1238,6 +1302,8 @@ class MonthEntriesTableCompanion
     this.internalLoanInterestCollected = const Value.absent(),
     this.toBank = const Value.absent(),
     this.fromBank = const Value.absent(),
+    this.bankInterestReceived = const Value.absent(),
+    this.revision = const Value.absent(),
     this.sofaLoanDisbursed = const Value.absent(),
     this.sofaLoanRepayment = const Value.absent(),
     this.sofaLoanInterestCollected = const Value.absent(),
@@ -1259,6 +1325,8 @@ class MonthEntriesTableCompanion
     this.internalLoanInterestCollected = const Value.absent(),
     this.toBank = const Value.absent(),
     this.fromBank = const Value.absent(),
+    this.bankInterestReceived = const Value.absent(),
+    this.revision = const Value.absent(),
     this.sofaLoanDisbursed = const Value.absent(),
     this.sofaLoanRepayment = const Value.absent(),
     this.sofaLoanInterestCollected = const Value.absent(),
@@ -1284,6 +1352,8 @@ class MonthEntriesTableCompanion
     Expression<double>? internalLoanInterestCollected,
     Expression<double>? toBank,
     Expression<double>? fromBank,
+    Expression<double>? bankInterestReceived,
+    Expression<int>? revision,
     Expression<double>? sofaLoanDisbursed,
     Expression<double>? sofaLoanRepayment,
     Expression<double>? sofaLoanInterestCollected,
@@ -1307,6 +1377,9 @@ class MonthEntriesTableCompanion
         'internal_loan_interest_collected': internalLoanInterestCollected,
       if (toBank != null) 'to_bank': toBank,
       if (fromBank != null) 'from_bank': fromBank,
+      if (bankInterestReceived != null)
+        'bank_interest_received': bankInterestReceived,
+      if (revision != null) 'revision': revision,
       if (sofaLoanDisbursed != null) 'sofa_loan_disbursed': sofaLoanDisbursed,
       if (sofaLoanRepayment != null) 'sofa_loan_repayment': sofaLoanRepayment,
       if (sofaLoanInterestCollected != null)
@@ -1331,6 +1404,8 @@ class MonthEntriesTableCompanion
       Value<double>? internalLoanInterestCollected,
       Value<double>? toBank,
       Value<double>? fromBank,
+      Value<double>? bankInterestReceived,
+      Value<int?>? revision,
       Value<double>? sofaLoanDisbursed,
       Value<double>? sofaLoanRepayment,
       Value<double>? sofaLoanInterestCollected,
@@ -1353,6 +1428,8 @@ class MonthEntriesTableCompanion
           internalLoanInterestCollected ?? this.internalLoanInterestCollected,
       toBank: toBank ?? this.toBank,
       fromBank: fromBank ?? this.fromBank,
+      bankInterestReceived: bankInterestReceived ?? this.bankInterestReceived,
+      revision: revision ?? this.revision,
       sofaLoanDisbursed: sofaLoanDisbursed ?? this.sofaLoanDisbursed,
       sofaLoanRepayment: sofaLoanRepayment ?? this.sofaLoanRepayment,
       sofaLoanInterestCollected:
@@ -1401,6 +1478,13 @@ class MonthEntriesTableCompanion
     if (fromBank.present) {
       map['from_bank'] = Variable<double>(fromBank.value);
     }
+    if (bankInterestReceived.present) {
+      map['bank_interest_received'] =
+          Variable<double>(bankInterestReceived.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
     if (sofaLoanDisbursed.present) {
       map['sofa_loan_disbursed'] = Variable<double>(sofaLoanDisbursed.value);
     }
@@ -1447,6 +1531,8 @@ class MonthEntriesTableCompanion
               'internalLoanInterestCollected: $internalLoanInterestCollected, ')
           ..write('toBank: $toBank, ')
           ..write('fromBank: $fromBank, ')
+          ..write('bankInterestReceived: $bankInterestReceived, ')
+          ..write('revision: $revision, ')
           ..write('sofaLoanDisbursed: $sofaLoanDisbursed, ')
           ..write('sofaLoanRepayment: $sofaLoanRepayment, ')
           ..write('sofaLoanInterestCollected: $sofaLoanInterestCollected, ')
@@ -1722,6 +1808,8 @@ typedef $$MonthEntriesTableTableCreateCompanionBuilder
   Value<double> internalLoanInterestCollected,
   Value<double> toBank,
   Value<double> fromBank,
+  Value<double> bankInterestReceived,
+  Value<int?> revision,
   Value<double> sofaLoanDisbursed,
   Value<double> sofaLoanRepayment,
   Value<double> sofaLoanInterestCollected,
@@ -1744,6 +1832,8 @@ typedef $$MonthEntriesTableTableUpdateCompanionBuilder
   Value<double> internalLoanInterestCollected,
   Value<double> toBank,
   Value<double> fromBank,
+  Value<double> bankInterestReceived,
+  Value<int?> revision,
   Value<double> sofaLoanDisbursed,
   Value<double> sofaLoanRepayment,
   Value<double> sofaLoanInterestCollected,
@@ -1783,6 +1873,8 @@ class $$MonthEntriesTableTableTableManager extends RootTableManager<
             Value<double> internalLoanInterestCollected = const Value.absent(),
             Value<double> toBank = const Value.absent(),
             Value<double> fromBank = const Value.absent(),
+            Value<double> bankInterestReceived = const Value.absent(),
+            Value<int?> revision = const Value.absent(),
             Value<double> sofaLoanDisbursed = const Value.absent(),
             Value<double> sofaLoanRepayment = const Value.absent(),
             Value<double> sofaLoanInterestCollected = const Value.absent(),
@@ -1804,6 +1896,8 @@ class $$MonthEntriesTableTableTableManager extends RootTableManager<
             internalLoanInterestCollected: internalLoanInterestCollected,
             toBank: toBank,
             fromBank: fromBank,
+            bankInterestReceived: bankInterestReceived,
+            revision: revision,
             sofaLoanDisbursed: sofaLoanDisbursed,
             sofaLoanRepayment: sofaLoanRepayment,
             sofaLoanInterestCollected: sofaLoanInterestCollected,
@@ -1825,6 +1919,8 @@ class $$MonthEntriesTableTableTableManager extends RootTableManager<
             Value<double> internalLoanInterestCollected = const Value.absent(),
             Value<double> toBank = const Value.absent(),
             Value<double> fromBank = const Value.absent(),
+            Value<double> bankInterestReceived = const Value.absent(),
+            Value<int?> revision = const Value.absent(),
             Value<double> sofaLoanDisbursed = const Value.absent(),
             Value<double> sofaLoanRepayment = const Value.absent(),
             Value<double> sofaLoanInterestCollected = const Value.absent(),
@@ -1846,6 +1942,8 @@ class $$MonthEntriesTableTableTableManager extends RootTableManager<
             internalLoanInterestCollected: internalLoanInterestCollected,
             toBank: toBank,
             fromBank: fromBank,
+            bankInterestReceived: bankInterestReceived,
+            revision: revision,
             sofaLoanDisbursed: sofaLoanDisbursed,
             sofaLoanRepayment: sofaLoanRepayment,
             sofaLoanInterestCollected: sofaLoanInterestCollected,
@@ -1911,6 +2009,16 @@ class $$MonthEntriesTableTableFilterComposer
 
   ColumnFilters<double> get fromBank => $state.composableBuilder(
       column: $state.table.fromBank,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<double> get bankInterestReceived => $state.composableBuilder(
+      column: $state.table.bankInterestReceived,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get revision => $state.composableBuilder(
+      column: $state.table.revision,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
@@ -2008,6 +2116,16 @@ class $$MonthEntriesTableTableOrderingComposer
 
   ColumnOrderings<double> get fromBank => $state.composableBuilder(
       column: $state.table.fromBank,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<double> get bankInterestReceived => $state.composableBuilder(
+      column: $state.table.bankInterestReceived,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get revision => $state.composableBuilder(
+      column: $state.table.revision,
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 

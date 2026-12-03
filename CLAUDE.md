@@ -363,7 +363,7 @@ A `ConsumerStatefulWidget` Drawer attached to `HomeScreen` on mobile. On tablet 
 | **Sync data** | hidden | shown with pending-count Badge |
 | **Logout** | ✓ | ✓ |
 
-> Admin items (Create Village, Create Group) are intentionally hidden from the drawer for all roles. Admin operations are done directly via the backend or seed scripts.
+> Administrators can open Manage Groups from the drawer to add, edit, deactivate or restore groups. The Create Village route remains separate.
 
 **Sync flow (native only):**
 1. Reads `isOnlineProvider` before attempting.
@@ -375,7 +375,7 @@ A `ConsumerStatefulWidget` Drawer attached to `HomeScreen` on mobile. On tablet 
 
 ### AppShell (`frontend/lib/widgets/app_shell.dart`)
 
-Wraps home and dashboard on tablet (viewport ≥ 600px). Renders a `NavigationRail` on the left with **Home** and **Dashboard** destinations only, plus a language popup menu at the bottom. On mobile this widget is unused — drawer handles navigation instead.
+Wraps home and dashboard on tablet (viewport ≥ 600px). Renders a `NavigationRail` on the left with **Home**, **Dashboard** and an administrator-only **Manage Groups** destination, plus a language popup menu at the bottom. On mobile this widget is unused — drawer handles navigation instead.
 
 > Admin nav items (Create Village, Create Group) are intentionally removed from the rail for all roles.
 
@@ -410,7 +410,7 @@ Once implemented, warnings are non-blocking — entry is saved with status `SAVE
 
 | Widget | File | Purpose |
 |--------|------|---------|
-| `AppShell` | `widgets/app_shell.dart` | NavigationRail for tablet (≥600px) — Home + Dashboard only |
+| `AppShell` | `widgets/app_shell.dart` | NavigationRail for tablet (≥600px) — Home, Dashboard and admin Manage Groups |
 | `ConnectivityBar` | `widgets/connectivity_bar.dart` | Offline/pending-sync indicator (native only) |
 | `StatusPill` | `widgets/status_pill.dart` | Colored status badge per entry |
 | `ShimmerCard` | `widgets/shimmer_loader.dart` | Loading placeholder cards |

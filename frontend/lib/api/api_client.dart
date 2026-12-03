@@ -81,6 +81,11 @@ class ApiClient {
     return Group.fromJson(response.data as Map<String, dynamic>);
   }
 
+  Future<Group> updateGroup(int id, Map<String, dynamic> changes) async {
+    final response = await _dio.patch('/groups/$id', data: changes);
+    return Group.fromJson(response.data as Map<String, dynamic>);
+  }
+
   // -- Villages --
 
   Future<List<VillageOption>> fetchVillages() async {
@@ -109,6 +114,11 @@ class ApiClient {
       int entryId, Map<String, dynamic> payload) async {
     final response =
         await _dio.patch('/month-entries/$entryId', data: payload);
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> fetchEntry(int id) async {
+    final response = await _dio.get('/month-entries/$id');
     return response.data as Map<String, dynamic>;
   }
 

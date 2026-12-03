@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../models/group.dart';
 
 import '../models/village_option.dart';
 import '../providers/groups_provider.dart';
@@ -10,7 +13,9 @@ final _villagesProvider = FutureProvider<List<VillageOption>>((ref) {
 });
 
 class CreateGroupScreen extends ConsumerStatefulWidget {
-  const CreateGroupScreen({super.key});
+  const CreateGroupScreen({super.key, this.group});
+
+  final Group? group;
 
   @override
   ConsumerState<CreateGroupScreen> createState() => _CreateGroupScreenState();
@@ -22,6 +27,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
   final _codeController = TextEditingController();
 
   VillageOption? _selectedVillage;
+  String? get _villageName => _selectedVillage?.name ?? widget.group?.villageName;
   int? _selectedDate;
   bool _saving = false;
   String? _error;
@@ -30,6 +36,14 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
   @override
   void initState() {
     super.initState();
+    final group = widget.group;
+    if (group != null) {
+      _nameController.text = group.name;
+      _codeController.text = group.code;
+      final day = int.tryParse(group.meetingDay ?? '');
+      if (day != null && day >= 1 && day <= 31) _selectedDate = day;
+      _codeEdited = true;
+    }
     _nameController.addListener(_autoFillCode);
   }
 
@@ -59,11 +73,11 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    if (_selectedVillage == null) {
+    if (_villageName == null) {
       setState(() => _error = 'Please select a village.');
       return;
     }
-    if (_selectedDate == null) {
+    if (_selectedDate == null && widget.group == null) {
       setState(() => _error = 'Please select a meeting date.');
       return;
     }
@@ -73,21 +87,38 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
       _error = null;
     });
     try {
-      await ref.read(apiClientProvider).createGroup(
-            name: _nameController.text.trim(),
-            code: _codeController.text.trim(),
-            villageName: _selectedVillage!.name,
-            meetingDay: _selectedDate.toString(),
-          );
-      ref.invalidate(groupsProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Group created.')),
+      final api = ref.read(apiClientProvider);
+      final name = _nameController.text.trim();
+      final code = _codeController.text.trim();
+      final day = _selectedDate?.toString();
+      final group = widget.group;
+      if (group == null) {
+        await api.createGroup(
+          name: name,
+          code: code,
+          villageName: _villageName!,
+          meetingDay: day,
         );
-        Navigator.of(context).pop();
+      } else {
+        await api.updateGroup(group.id, {
+          'name': name,
+          'code': code,
+          'village_name': _villageName!,
+          if (day != null) 'meeting_day': day,
+        });
+      }
+      if (!mounted) return;
+      ref.invalidate(managedGroupsProvider);
+      ref.read(groupsProvider.notifier).refreshFromServer();
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/admin/groups');
       }
     } catch (_) {
-      setState(() => _error = 'Failed to create group. The code may already be in use.');
+      if (mounted) {
+        setState(() => _error = 'Could not save the group. Check the code and try again.');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -99,7 +130,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('New Group'),
+        title: Text(widget.group == null ? 'New Group' : 'Edit Group'),
         backgroundColor: const Color(0xFF2D6A4F),
         foregroundColor: Colors.white,
       ),
@@ -138,7 +169,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                             style: TextStyle(color: Colors.orange),
                           )
                         : DropdownButtonFormField<VillageOption>(
-                            value: _selectedVillage,
+                            value: villages.where((v) => v.name == _villageName).firstOrNull,
                             decoration: const InputDecoration(
                               labelText: 'Village',
                               border: OutlineInputBorder(),
@@ -156,7 +187,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                               });
                             },
                             validator: (_) =>
-                                _selectedVillage == null ? 'Please select a village' : null,
+                                _villageName == null ? 'Please select a village' : null,
                           ),
                   ),
                   const SizedBox(height: 16),
@@ -180,7 +211,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                       });
                     },
                     validator: (_) =>
-                        _selectedDate == null ? 'Please select a meeting date' : null,
+                        _selectedDate == null && widget.group == null ? 'Please select a meeting date' : null,
                   ),
                   const SizedBox(height: 16),
 
@@ -235,7 +266,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                       backgroundColor: const Color(0xFF2D6A4F),
                       minimumSize: const Size(double.infinity, 48),
                     ),
-                    child: Text(_saving ? 'Creating…' : 'Create group'),
+                    child: Text(_saving ? 'Saving…' : 'Save group'),
                   ),
                 ],
               ),

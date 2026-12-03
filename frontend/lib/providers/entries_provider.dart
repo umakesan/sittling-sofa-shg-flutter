@@ -3,6 +3,8 @@ import 'package:uuid/uuid.dart';
 
 import '../database/sync_service.dart';
 import '../models/month_entry.dart';
+import '../repositories/entry_writer.dart';
+import 'groups_provider.dart';
 import 'shared_providers.dart';
 
 class EntriesNotifier extends AsyncNotifier<List<MonthEntry>> {
@@ -19,6 +21,7 @@ class EntriesNotifier extends AsyncNotifier<List<MonthEntry>> {
     double internalLoanInterestCollected = 0,
     double toBank = 0,
     double fromBank = 0,
+    double bankInterestReceived = 0,
     double sofaLoanDisbursed = 0,
     double sofaLoanRepayment = 0,
     double sofaLoanInterestCollected = 0,
@@ -35,6 +38,7 @@ class EntriesNotifier extends AsyncNotifier<List<MonthEntry>> {
       internalLoanInterestCollected: internalLoanInterestCollected,
       toBank: toBank,
       fromBank: fromBank,
+      bankInterestReceived: bankInterestReceived,
       sofaLoanDisbursed: sofaLoanDisbursed,
       sofaLoanRepayment: sofaLoanRepayment,
       sofaLoanInterestCollected: sofaLoanInterestCollected,
@@ -57,9 +61,15 @@ class EntriesNotifier extends AsyncNotifier<List<MonthEntry>> {
     ref.invalidateSelf();
   }
 
+  Future<void> resolve(EntryConflict conflict, bool keepDraft) async {
+    await ref.read(entryRepositoryProvider).resolve(conflict, keepDraft: keepDraft);
+    ref.invalidateSelf();
+  }
+
   Future<SyncReport> sync() async {
     final report = await ref.read(entryRepositoryProvider).sync();
-    if (report.synced > 0) ref.invalidateSelf();
+    ref.invalidate(groupsProvider);
+    ref.invalidateSelf();
     return report;
   }
 

@@ -28,6 +28,7 @@ import 'screens/reports/village_compare_screen.dart';
 import 'models/month_entry.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_shell.dart';
+import 'screens/manage_groups_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,6 +59,11 @@ final _routerProvider = Provider<GoRouter>((ref) {
       final onLogin = state.matchedLocation == '/login';
       if (user == null && !onLogin) return '/login';
       if (user != null && onLogin) return '/';
+      final path = state.uri.path;
+      final managesGroups = path == '/admin/create-group' ||
+          path == '/admin/groups' ||
+          path.startsWith('/admin/groups/');
+      if (user != null && !user.isAdmin && managesGroups) return '/';
       return null;
     },
     routes: [
@@ -71,6 +77,10 @@ final _routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/',
             builder: (context, state) => const HomeScreen(),
+          ),
+          GoRoute(
+            path: '/admin/groups',
+            builder: (_, __) => const ManageGroupsScreen(),
           ),
           GoRoute(
             path: '/dashboard',
@@ -220,6 +230,12 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/admin/create-village',
         builder: (context, state) => const CreateVillageScreen(),
+      ),
+      GoRoute(
+        path: '/admin/groups/:groupId/edit',
+        builder: (_, state) => EditGroupScreen(
+          groupId: int.parse(state.pathParameters['groupId']!),
+        ),
       ),
       GoRoute(
         path: '/admin/create-group',
